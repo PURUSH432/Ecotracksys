@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 import { ScheduledPickup, ScreenView } from '../types/ecotrack';
+import { AddressAutocompleteInput } from './AddressAutocompleteInput';
 
 interface SchedulePickupProps {
   pickups: ScheduledPickup[];
   defaultAddress: string;
   remainingQuota: number;
-  onCreatePickup: (pickup: Omit<ScheduledPickup, 'id' | 'status'>) => ScheduledPickup;
-  onCancelPickup: (id: string) => void;
-  onReschedulePickup: (id: string, newDateLabel: string, newDayShort: string, newDayNumber: string, newWindow: string) => void;
+  onCreatePickup: (pickup: Omit<ScheduledPickup, 'id' | 'pickupCode' | 'status'>) => Promise<ScheduledPickup>;
+  onCancelPickup: (id: string) => Promise<void> | void;
+  onReschedulePickup: (id: string, newDateLabel: string, newDayShort: string, newDayNumber: string, newWindow: string) => Promise<void> | void;
   onNavigate: (screen: ScreenView) => void;
 }
 
@@ -73,13 +74,14 @@ export const SchedulePickup: React.FC<SchedulePickupProps> = ({
     setIsEditingAddress(false);
   };
 
-  const handleBookPickup = () => {
+  const handleBookPickup = async () => {
     if (totalItems === 0 || isBooking) return;
     setIsBooking(true);
 
-    setTimeout(() => {
+    try {
       if (rescheduleTargetId) {
-        onReschedulePickup(
+        const target = pickups.find((p) => p.id === rescheduleTargetId);
+        await onReschedulePickup(
           rescheduleTargetId,
           `${activeDate.dayShort}, Oct ${activeDate.dayNumber}`,
           activeDate.dayShort,
@@ -87,7 +89,7 @@ export const SchedulePickup: React.FC<SchedulePickupProps> = ({
           activeSlot.range
         );
         setBookedToast(
-          `Rescheduled ${rescheduleTargetId} to ${activeDate.dayShort}, Oct ${activeDate.dayNumber} (${activeSlot.range}).`
+          `Rescheduled ${target?.pickupCode || rescheduleTargetId} to ${activeDate.dayShort}, Oct ${activeDate.dayNumber} (${activeSlot.range}).`
         );
         setRescheduleTargetId(null);
       } else {
@@ -96,7 +98,7 @@ export const SchedulePickup: React.FC<SchedulePickupProps> = ({
         if (counts.ewaste > 0) titleParts.push('E-Waste');
         if (counts.furniture > 0) titleParts.push('Bulk Furniture');
 
-        const created = onCreatePickup({
+        const created = await onCreatePickup({
           title: titleParts.join(' & ') || 'Special Pickup',
           dateLabel: `${activeDate.dayShort}, Oct ${activeDate.dayNumber}`,
           dayShort: activeDate.dayShort,
@@ -109,11 +111,12 @@ export const SchedulePickup: React.FC<SchedulePickupProps> = ({
           instructions: instructions.trim() || undefined,
         });
         setBookedToast(
-          `Booking ${created.id} confirmed for ${created.dateLabel} (${created.timeWindow})!`
+          `Booking ${created.pickupCode || created.id} confirmed for ${created.dateLabel} (${created.timeWindow})!`
         );
       }
+    } finally {
       setIsBooking(false);
-    }, 550);
+    }
   };
 
   const activePickups = pickups.filter((p) => p.status !== 'Cancelled');
@@ -356,13 +359,18 @@ export const SchedulePickup: React.FC<SchedulePickupProps> = ({
 
             {isEditingAddress ? (
               <div className="flex flex-col sm:flex-row gap-2">
-                <input
-                  type="text"
-                  value={addressDraft}
-                  onChange={(e) => setAddressDraft(e.target.value)}
-                  className="flex-1 h-11 px-3 rounded-lg bg-surface-container-low text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30"
-                  placeholder="Enter street address or apartment"
-                />
+                <div className="flex-1">
+                  <AddressAutocompleteInput
+                    value={addressDraft}
+                    onChange={setAddressDraft}
+                    onPlaceResolved={({ formattedAddress }) => {
+                      setAddressDraft(formattedAddress);
+                    }}
+                    placeholder="Enter street address or apartment"
+                    showLeadingIcon={false}
+                    inputClassName="w-full h-11 px-3 rounded-lg bg-surface-container-low text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  />
+                </div>
                 <button
                   type="button"
                   onClick={handleSaveAddress}
@@ -545,7 +553,7 @@ export const SchedulePickup: React.FC<SchedulePickupProps> = ({
                             {pickup.title}
                           </span>
                           <span className="text-[11px] font-mono text-on-surface-variant shrink-0">
-                            {pickup.id}
+                            {pickup.pickupCode || pickup.id}
                           </span>
                         </div>
                         <p className="text-xs text-secondary font-medium mt-0.5">

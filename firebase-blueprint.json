@@ -1,0 +1,394 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Publicly scoped resident EcoTrack metrics, sector selection, and notification preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the resident.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in the dashboard greeting.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "sectorId": {
+          "type": "string",
+          "description": "Selected municipal sector identifier.",
+          "enum": ["oakridge-4", "pinecrest-2", "green-meadows"]
+        },
+        "ecoPoints": {
+          "type": "number",
+          "description": "Accumulated resident EcoPoints."
+        },
+        "wasteDivertedKg": {
+          "type": "number",
+          "description": "Total kilograms of waste diverted."
+        },
+        "pickupsLogged": {
+          "type": "number",
+          "description": "Total completed or scheduled pickups logged."
+        },
+        "remainingQuota": {
+          "type": "number",
+          "description": "Remaining free municipal special pickups this quarter (0-4)."
+        },
+        "pickupReminders": {
+          "type": "boolean",
+          "description": "Whether curbside evening reminders are enabled."
+        },
+        "crewEtaAlerts": {
+          "type": "boolean",
+          "description": "Whether live EcoTruck arrival alerts are enabled."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "sectorId",
+        "ecoPoints",
+        "wasteDivertedKg",
+        "pickupsLogged",
+        "remainingQuota",
+        "pickupReminders",
+        "crewEtaAlerts",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated resident PII document storing email and residential street address.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the resident.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified resident email address.",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "homeAddress": {
+          "type": "string",
+          "description": "Resident primary curbside pickup address.",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when PII was updated."
+        }
+      },
+      "required": ["uid", "email", "homeAddress", "updatedAt"]
+    },
+    "WasteReport": {
+      "title": "WasteReport",
+      "description": "Citizen-submitted illegal dumping or bin overflow report.",
+      "type": "object",
+      "properties": {
+        "reportCode": {
+          "type": "string",
+          "description": "Human-readable report identifier such as #EC-9842.",
+          "minLength": 4,
+          "maxLength": 24
+        },
+        "authorId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the reporting resident.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "description": "Waste category selected by the resident.",
+          "enum": [
+            "Household Waste",
+            "Plastic Waste",
+            "E-Waste",
+            "Construction Waste",
+            "Organic Waste",
+            "Illegal Dumping"
+          ]
+        },
+        "address": {
+          "type": "string",
+          "description": "Confirmed street address of the reported waste.",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "coordinates": {
+          "type": "string",
+          "description": "GPS coordinates string.",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "description": {
+          "type": "string",
+          "description": "Incident description provided by the resident.",
+          "minLength": 3,
+          "maxLength": 300
+        },
+        "isUrgent": {
+          "type": "boolean",
+          "description": "Whether hazardous or urgent containment was requested."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Static or storage URL for the attached evidence photo.",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "description": "Current municipal dispatch status.",
+          "enum": ["In Progress", "Dispatched", "Resolved"]
+        },
+        "priority": {
+          "type": "string",
+          "description": "Dispatch priority level.",
+          "enum": ["Emergency", "Medium", "Standard"]
+        },
+        "pointsAwarded": {
+          "type": "number",
+          "description": "EcoPoints granted upon report verification."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the report was submitted."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the report was last updated."
+        }
+      },
+      "required": [
+        "reportCode",
+        "authorId",
+        "category",
+        "address",
+        "coordinates",
+        "description",
+        "isUrgent",
+        "photoUrl",
+        "status",
+        "priority",
+        "pointsAwarded",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ScheduledPickup": {
+      "title": "ScheduledPickup",
+      "description": "Special municipal doorstep pickup booking for recyclables, e-waste, or bulk furniture.",
+      "type": "object",
+      "properties": {
+        "pickupCode": {
+          "type": "string",
+          "description": "Human-readable pickup tracking ID such as #EP-8841.",
+          "minLength": 4,
+          "maxLength": 24
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the resident booking the pickup.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Summary title of items scheduled for collection.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "dateLabel": {
+          "type": "string",
+          "description": "Formatted date label.",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "dayShort": {
+          "type": "string",
+          "description": "Short day abbreviation.",
+          "minLength": 2,
+          "maxLength": 10
+        },
+        "dayNumber": {
+          "type": "string",
+          "description": "Numeric day of month.",
+          "minLength": 1,
+          "maxLength": 4
+        },
+        "timeWindow": {
+          "type": "string",
+          "description": "Selected arrival time window.",
+          "minLength": 4,
+          "maxLength": 40
+        },
+        "address": {
+          "type": "string",
+          "description": "Pickup street address.",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "zoneLabel": {
+          "type": "string",
+          "description": "Serviceable municipal zone name.",
+          "minLength": 3,
+          "maxLength": 100
+        },
+        "status": {
+          "type": "string",
+          "description": "Current pickup workflow state.",
+          "enum": ["In Progress", "Confirmed", "Pending Crew Assignment", "Cancelled"]
+        },
+        "estimatedWeightKg": {
+          "type": "number",
+          "description": "Estimated collection weight in kilograms."
+        },
+        "recyclablesCount": {
+          "type": "number",
+          "description": "Quantity of recyclable bags/bundles."
+        },
+        "ewasteCount": {
+          "type": "number",
+          "description": "Quantity of e-waste items."
+        },
+        "furnitureCount": {
+          "type": "number",
+          "description": "Quantity of bulk furniture items."
+        },
+        "instructions": {
+          "type": "string",
+          "description": "Optional curbside pickup instructions.",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the pickup was booked."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the pickup was last modified."
+        }
+      },
+      "required": [
+        "pickupCode",
+        "ownerId",
+        "title",
+        "dateLabel",
+        "dayShort",
+        "dayNumber",
+        "timeWindow",
+        "address",
+        "zoneLabel",
+        "status",
+        "estimatedWeightKg",
+        "recyclablesCount",
+        "ewasteCount",
+        "furnitureCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ResidentNotification": {
+      "title": "ResidentNotification",
+      "description": "User-scoped notification alert for pickups, reports, and EcoPoints credits.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the recipient.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Short alert title.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "body": {
+          "type": "string",
+          "description": "Notification message body.",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "icon": {
+          "type": "string",
+          "description": "Material icon identifier.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "unread": {
+          "type": "boolean",
+          "description": "Whether the notification has been read."
+        },
+        "targetScreen": {
+          "type": "string",
+          "description": "Optional app destination screen.",
+          "enum": ["home", "reports", "pickups", "recycling", "profile", "report-waste", "pickup-tracking"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the notification was created."
+        }
+      },
+      "required": ["userId", "title", "body", "icon", "unread", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Resident public-safe EcoTrack profile, sector, and points summary."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Isolated PII subcollection storing resident email and home street address."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/ResidentNotification" },
+      "description": "Resident-specific notification alerts."
+    },
+    "/wasteReports/{reportId}": {
+      "schema": { "$ref": "#/entities/WasteReport" },
+      "description": "Resident-submitted waste hotspot and illegal dumping reports."
+    },
+    "/scheduledPickups/{pickupId}": {
+      "schema": { "$ref": "#/entities/ScheduledPickup" },
+      "description": "Resident-scheduled bulky waste and recycling doorstep pickups."
+    }
+  }
+}

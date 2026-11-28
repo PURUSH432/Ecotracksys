@@ -1,0 +1,328 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Global Hardened Helpers
+    // ---------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'spurushothaman95@gmail.com'
+      );
+    }
+
+    function isValidStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // ---------------------------------------------------------
+    // Entity Validation Blueprints
+    // ---------------------------------------------------------
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'sectorId', 'ecoPoints',
+        'wasteDivertedKg', 'pickupsLogged', 'remainingQuota',
+        'pickupReminders', 'crewEtaAlerts', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'displayName', 'sectorId', 'ecoPoints',
+        'wasteDivertedKg', 'pickupsLogged', 'remainingQuota',
+        'pickupReminders', 'crewEtaAlerts', 'createdAt', 'updatedAt'
+      ])
+      && data.uid == userId
+      && isValidId(data.uid)
+      && isValidStr(data.displayName, 1, 80)
+      && data.sectorId in ['oakridge-4', 'pinecrest-2', 'green-meadows']
+      && data.ecoPoints is number && data.ecoPoints >= 0 && data.ecoPoints <= 1000000
+      && data.wasteDivertedKg is number && data.wasteDivertedKg >= 0 && data.wasteDivertedKg <= 100000
+      && data.pickupsLogged is number && data.pickupsLogged >= 0 && data.pickupsLogged <= 100000
+      && data.remainingQuota is number && data.remainingQuota >= 0 && data.remainingQuota <= 4
+      && data.pickupReminders is bool
+      && data.crewEtaAlerts is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'homeAddress', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'homeAddress', 'updatedAt'])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && isValidStr(data.email, 3, 160)
+        && isValidStr(data.homeAddress, 3, 200)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWasteReport(data) {
+      return data.keys().hasAll([
+        'reportCode', 'authorId', 'category', 'address', 'coordinates',
+        'description', 'isUrgent', 'photoUrl', 'status', 'priority',
+        'pointsAwarded', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'reportCode', 'authorId', 'category', 'address', 'coordinates',
+        'description', 'isUrgent', 'photoUrl', 'status', 'priority',
+        'pointsAwarded', 'createdAt', 'updatedAt'
+      ])
+      && isValidStr(data.reportCode, 4, 24)
+      && isValidId(data.authorId)
+      && data.category in [
+        'Household Waste', 'Plastic Waste', 'E-Waste',
+        'Construction Waste', 'Organic Waste', 'Illegal Dumping'
+      ]
+      && isValidStr(data.address, 3, 200)
+      && isValidStr(data.coordinates, 3, 64)
+      && isValidStr(data.description, 3, 300)
+      && data.isUrgent is bool
+      && isValidStr(data.photoUrl, 1, 500)
+      && data.status in ['In Progress', 'Dispatched', 'Resolved']
+      && data.priority in ['Emergency', 'Medium', 'Standard']
+      && data.pointsAwarded is number && data.pointsAwarded >= 0 && data.pointsAwarded <= 100
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidScheduledPickup(data) {
+      return data.keys().hasAll([
+        'pickupCode', 'ownerId', 'title', 'dateLabel', 'dayShort',
+        'dayNumber', 'timeWindow', 'address', 'zoneLabel', 'status',
+        'estimatedWeightKg', 'recyclablesCount', 'ewasteCount',
+        'furnitureCount', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'pickupCode', 'ownerId', 'title', 'dateLabel', 'dayShort',
+        'dayNumber', 'timeWindow', 'address', 'zoneLabel', 'status',
+        'estimatedWeightKg', 'recyclablesCount', 'ewasteCount',
+        'furnitureCount', 'instructions', 'createdAt', 'updatedAt'
+      ])
+      && isValidStr(data.pickupCode, 4, 24)
+      && isValidId(data.ownerId)
+      && isValidStr(data.title, 2, 120)
+      && isValidStr(data.dateLabel, 2, 40)
+      && isValidStr(data.dayShort, 2, 10)
+      && isValidStr(data.dayNumber, 1, 4)
+      && isValidStr(data.timeWindow, 4, 40)
+      && isValidStr(data.address, 3, 200)
+      && isValidStr(data.zoneLabel, 3, 100)
+      && data.status in ['In Progress', 'Confirmed', 'Pending Crew Assignment', 'Cancelled']
+      && data.estimatedWeightKg is number && data.estimatedWeightKg >= 0 && data.estimatedWeightKg <= 500
+      && data.recyclablesCount is number && data.recyclablesCount >= 0 && data.recyclablesCount <= 50
+      && data.ewasteCount is number && data.ewasteCount >= 0 && data.ewasteCount <= 50
+      && data.furnitureCount is number && data.furnitureCount >= 0 && data.furnitureCount <= 20
+      && (!('instructions' in data) || isValidStr(data.instructions, 0, 300))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data, userId) {
+      return data.keys().hasAll(['userId', 'title', 'body', 'icon', 'unread', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'title', 'body', 'icon', 'unread', 'targetScreen', 'createdAt'])
+        && data.userId == userId
+        && isValidId(data.userId)
+        && isValidStr(data.title, 1, 120)
+        && isValidStr(data.body, 1, 300)
+        && isValidStr(data.icon, 1, 40)
+        && data.unread is bool
+        && (!('targetScreen' in data) || data.targetScreen in ['home', 'reports', 'pickups', 'recycling', 'profile', 'report-waste', 'pickup-tracking'])
+        && data.createdAt is timestamp;
+    }
+
+    // ---------------------------------------------------------
+    // Collection Match Blocks
+    // ---------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().remainingQuota <= 4;
+
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            isOwner(userId) && (
+              // Action: Update Sector or Preferences
+              incoming().diff(existing()).affectedKeys().hasOnly(['sectorId', 'pickupReminders', 'crewEtaAlerts', 'displayName', 'updatedAt']) ||
+              // Action: Update EcoTrack Activity Metrics (bounded increments only)
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['ecoPoints', 'wasteDivertedKg', 'pickupsLogged', 'remainingQuota', 'updatedAt'])
+                && incoming().ecoPoints >= existing().ecoPoints
+                && incoming().ecoPoints <= existing().ecoPoints + 100
+                && incoming().wasteDivertedKg >= existing().wasteDivertedKg
+                && incoming().wasteDivertedKg <= existing().wasteDivertedKg + 500
+                && incoming().pickupsLogged >= existing().pickupsLogged
+                && incoming().pickupsLogged <= existing().pickupsLogged + 1
+                && incoming().remainingQuota >= 0
+                && incoming().remainingQuota <= 4
+                && incoming().remainingQuota >= existing().remainingQuota - 1
+                && incoming().remainingQuota <= existing().remainingQuota + 1
+              )
+            )
+          )
+        );
+
+      // Isolated PII subcollection
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && docId == 'info'
+          && (isOwner(userId) || isAdmin());
+
+        allow create: if isValidId(userId) && isValidId(docId) && docId == 'info'
+          && isOwner(userId)
+          && isValidUserPrivateInfo(incoming(), userId)
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isValidId(userId) && isValidId(docId) && docId == 'info'
+          && isVerifiedUser()
+          && isValidUserPrivateInfo(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && (
+            isAdmin() || (
+              isOwner(userId)
+              && incoming().diff(existing()).affectedKeys().hasOnly(['homeAddress', 'email', 'updatedAt'])
+            )
+          );
+      }
+
+      // User Notifications subcollection (Master Gate)
+      match /notifications/{notificationId} {
+        allow get: if isValidId(userId) && isValidId(notificationId)
+          && (isOwner(userId) || isAdmin());
+
+        allow list: if isValidId(userId) && isOwner(userId)
+          && existing().userId == request.auth.uid;
+
+        allow create: if isValidId(userId) && isValidId(notificationId)
+          && isOwner(userId)
+          && isValidNotification(incoming(), userId)
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId))
+          && getAfter(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+
+        allow update: if isValidId(userId) && isValidId(notificationId)
+          && isVerifiedUser()
+          && isValidNotification(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid
+          && (
+            isAdmin() || (
+              isOwner(userId)
+              && incoming().diff(existing()).affectedKeys().hasOnly(['unread'])
+            )
+          );
+      }
+    }
+
+    match /wasteReports/{reportId} {
+      allow get: if isValidId(reportId) && isVerifiedUser()
+        && (existing().authorId == request.auth.uid || isAdmin());
+
+      allow list: if isVerifiedUser()
+        && existing().authorId == request.auth.uid;
+
+      allow create: if isValidId(reportId)
+        && isVerifiedUser()
+        && isValidWasteReport(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().status in ['In Progress', 'Dispatched']
+        && incoming().pointsAwarded == 50;
+
+      allow update: if isValidId(reportId)
+        && isVerifiedUser()
+        && isValidWasteReport(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            existing().authorId == request.auth.uid
+            && existing().status != 'Resolved'
+            && incoming().status == 'Resolved'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+    }
+
+    match /scheduledPickups/{pickupId} {
+      allow get: if isValidId(pickupId) && isVerifiedUser()
+        && (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow list: if isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isValidId(pickupId)
+        && isVerifiedUser()
+        && isValidScheduledPickup(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().status == 'Pending Crew Assignment';
+
+      allow update: if isValidId(pickupId)
+        && isVerifiedUser()
+        && isValidScheduledPickup(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            existing().ownerId == request.auth.uid
+            && existing().status != 'Cancelled'
+            && (
+              // Action: Reschedule Date/Time Window
+              incoming().diff(existing()).affectedKeys().hasOnly(['dateLabel', 'dayShort', 'dayNumber', 'timeWindow', 'updatedAt']) ||
+              // Action: Cancel Pickup
+              (
+                incoming().status == 'Cancelled'
+                && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              )
+            )
+          )
+        );
+    }
+  }
+}

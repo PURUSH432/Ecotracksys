@@ -96,7 +96,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-mono font-semibold text-primary">
-                      {report.id}
+                      {report.reportCode || report.id}
                     </span>
                     <span className="text-[11px] text-on-surface-variant">
                       {report.timestampLabel}

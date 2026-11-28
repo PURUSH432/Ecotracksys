@@ -12,6 +12,7 @@ export type WasteCategory =
 
 export interface WasteReport {
   id: string;
+  reportCode?: string;
   category: WasteCategory;
   address: string;
   coordinates: string;
@@ -26,6 +27,7 @@ export interface WasteReport {
 
 export interface ScheduledPickup {
   id: string;
+  pickupCode?: string;
   title: string;
   dateLabel: string;
   dayShort: string;

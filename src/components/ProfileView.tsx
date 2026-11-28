@@ -1,9 +1,12 @@
+import { User } from 'firebase/auth';
 import React, { useState } from 'react';
 import { ASSETS } from '../data/initialData';
 import { ScreenView, SectorOption } from '../types/ecotrack';
 import { ResilientImage } from './ResilientImage';
 
 interface ProfileViewProps {
+  user: User | null;
+  displayName: string;
   selectedSector: SectorOption;
   homeAddress: string;
   onUpdateAddress: (newAddress: string) => void;
@@ -11,11 +14,19 @@ interface ProfileViewProps {
   wasteDivertedKg: number;
   pickupsLogged: number;
   remainingQuota: number;
+  pickupReminders: boolean;
+  crewEtaAlerts: boolean;
+  onToggleReminders: (val: boolean) => void;
+  onToggleEtaAlerts: (val: boolean) => void;
   onOpenSectorModal: () => void;
   onNavigate: (screen: ScreenView) => void;
+  onSignIn: () => void;
+  onSignOut: () => void;
 }
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
+  user,
+  displayName,
   selectedSector,
   homeAddress,
   onUpdateAddress,
@@ -23,13 +34,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   wasteDivertedKg,
   pickupsLogged,
   remainingQuota,
+  pickupReminders,
+  crewEtaAlerts,
+  onToggleReminders,
+  onToggleEtaAlerts,
   onOpenSectorModal,
   onNavigate,
+  onSignIn,
+  onSignOut,
 }) => {
   const [editing, setEditing] = useState(false);
   const [draftAddress, setDraftAddress] = useState(homeAddress);
-  const [pickupReminders, setPickupReminders] = useState(true);
-  const [crewEtaAlerts, setCrewEtaAlerts] = useState(true);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,15 +60,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <ResilientImage
-            src={ASSETS.sarahAvatar}
-            alt="Sarah Jenkins"
+            src={user?.photoURL || ASSETS.sarahAvatar}
+            alt={displayName}
             className="w-16 h-16 rounded-full object-cover ring-2 ring-secondary-container"
             fallbackIcon="person"
           />
           <div>
-            <h1 className="text-xl font-bold text-on-surface">Sarah Jenkins</h1>
+            <h1 className="text-xl font-bold text-on-surface">{displayName}</h1>
             <p className="text-xs text-on-surface-variant mt-0.5">
               Tier 3 Hero · {selectedSector.name}
+              {user?.email ? ` · ${user.email}` : ''}
             </p>
             <p className="text-xs text-primary font-medium mt-1 tabular-nums">
               {ecoPoints.toLocaleString()} EcoPoints · {wasteDivertedKg} kg diverted ·{' '}
@@ -61,13 +77,32 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={onOpenSectorModal}
-          className="px-4 py-2.5 rounded-xl bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-primary transition-colors cursor-pointer self-start sm:self-auto whitespace-nowrap"
-        >
-          Switch Sector
-        </button>
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={onOpenSectorModal}
+            className="px-4 py-2.5 rounded-xl bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-primary transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Switch Sector
+          </button>
+          {user ? (
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="px-4 py-2.5 rounded-xl bg-surface-container-high hover:bg-surface-container text-xs font-semibold text-on-surface transition-colors cursor-pointer whitespace-nowrap"
+            >
+              Sign out
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onSignIn}
+              className="px-4 py-2.5 rounded-xl bg-primary text-on-primary text-xs font-semibold hover:bg-surface-tint transition-colors cursor-pointer whitespace-nowrap"
+            >
+              Sign in with Google
+            </button>
+          )}
+        </div>
       </section>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -142,7 +177,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <input
               type="checkbox"
               checked={pickupReminders}
-              onChange={(e) => setPickupReminders(e.target.checked)}
+              onChange={(e) => onToggleReminders(e.target.checked)}
               aria-label="Toggle curbside evening reminders"
               className="w-5 h-5 accent-primary cursor-pointer"
             />
@@ -158,7 +193,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <input
               type="checkbox"
               checked={crewEtaAlerts}
-              onChange={(e) => setCrewEtaAlerts(e.target.checked)}
+              onChange={(e) => onToggleEtaAlerts(e.target.checked)}
               aria-label="Toggle live EcoTruck arrival alerts"
               className="w-5 h-5 accent-primary cursor-pointer"
             />

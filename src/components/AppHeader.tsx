@@ -10,6 +10,9 @@ interface AppHeaderProps {
   onBack: () => void;
   unreadCount: number;
   onOpenNotifications: () => void;
+  isSignedIn: boolean;
+  userPhotoUrl?: string | null;
+  onSignIn: () => void;
 }
 
 const TAB_ITEMS: { id: TabScreen; label: string }[] = [
@@ -36,6 +39,9 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   onBack,
   unreadCount,
   onOpenNotifications,
+  isSignedIn,
+  userPhotoUrl,
+  onSignIn,
 }) => {
   const isStackScreen = currentScreen === 'report-waste' || currentScreen === 'pickup-tracking';
 
@@ -104,7 +110,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
           })}
         </nav>
 
-        {/* Right Zone: Notifications & Profile */}
+        {/* Right Zone: Notifications & Profile / Sign In */}
         <div className="flex items-center gap-1.5 shrink-0">
           {!isStackScreen && (
             <button
@@ -122,19 +128,29 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
               )}
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => onNavigate('profile')}
-            aria-label="Open resident profile"
-            className="w-11 h-11 flex items-center justify-center rounded-full hover:bg-surface-container-high transition-colors cursor-pointer"
-          >
-            <ResilientImage
-              src={ASSETS.sarahAvatar}
-              alt="Sarah profile"
-              className="w-8 h-8 rounded-full object-cover ring-1 ring-outline-variant/40"
-              fallbackIcon="person"
-            />
-          </button>
+          {isSignedIn ? (
+            <button
+              type="button"
+              onClick={() => onNavigate('profile')}
+              aria-label="Open resident profile"
+              className="w-11 h-11 flex items-center justify-center rounded-full hover:bg-surface-container-high transition-colors cursor-pointer"
+            >
+              <ResilientImage
+                src={userPhotoUrl || ASSETS.sarahAvatar}
+                alt="Resident profile"
+                className="w-8 h-8 rounded-full object-cover ring-1 ring-outline-variant/40"
+                fallbackIcon="person"
+              />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onSignIn}
+              className="h-9 px-3.5 rounded-xl bg-primary text-on-primary text-xs font-semibold hover:bg-surface-tint transition-colors cursor-pointer whitespace-nowrap"
+            >
+              Sign in
+            </button>
+          )}
         </div>
       </div>
     </header>

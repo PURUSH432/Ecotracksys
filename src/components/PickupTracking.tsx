@@ -1,23 +1,200 @@
-import React, { useEffect, useState } from 'react';
+import {
+  AdvancedMarker,
+  InfoWindow,
+  Map,
+  useAdvancedMarkerRef,
+  useMap,
+  useMapsLibrary,
+} from '@vis.gl/react-google-maps';
+import React, { useEffect, useRef, useState } from 'react';
 import { ASSETS } from '../data/initialData';
 import { ScreenView } from '../types/ecotrack';
+import {
+  GMP_ATTRIBUTION_IDS,
+  GMP_MAP_ID,
+  isQuotaError,
+  triggerQuotaExceeded,
+  useMapsConfig,
+} from '../utils/googleMaps';
 import { ResilientImage } from './ResilientImage';
 
 interface PickupTrackingProps {
   onNavigate: (screen: ScreenView) => void;
 }
 
+const HOME_LOCATION: google.maps.LatLngLiteral = {
+  lat: 37.7774,
+  lng: -122.4168,
+};
+
 const ROUTE_WAYPOINTS = [
-  { xPct: 24, yPct: 73, distanceKm: 1.8, etaMin: 19, etaClock: '10:30 AM', street: 'Oakridge Blvd' },
-  { xPct: 36, yPct: 60, distanceKm: 1.5, etaMin: 16, etaClock: '10:27 AM', street: 'Cedar Way' },
-  { xPct: 48, yPct: 48, distanceKm: 1.2, etaMin: 14, etaClock: '10:25 AM', street: 'Pinecrest Ave' },
-  { xPct: 60, yPct: 37, distanceKm: 0.7, etaMin: 8, etaClock: '10:19 AM', street: 'Maple St & 4th' },
-  { xPct: 72, yPct: 27, distanceKm: 0.2, etaMin: 3, etaClock: '10:14 AM', street: 'Approaching Curb' },
+  {
+    position: { lat: 37.7688, lng: -122.429 },
+    distanceKm: 1.8,
+    etaMin: 19,
+    etaClock: '10:30 AM',
+    street: 'Oakridge Blvd',
+  },
+  {
+    position: { lat: 37.7712, lng: -122.4254 },
+    distanceKm: 1.5,
+    etaMin: 16,
+    etaClock: '10:27 AM',
+    street: 'Cedar Way',
+  },
+  {
+    position: { lat: 37.7736, lng: -122.422 },
+    distanceKm: 1.2,
+    etaMin: 14,
+    etaClock: '10:25 AM',
+    street: 'Pinecrest Ave',
+  },
+  {
+    position: { lat: 37.7755, lng: -122.4198 },
+    distanceKm: 0.7,
+    etaMin: 8,
+    etaClock: '10:19 AM',
+    street: 'Maple St & 4th',
+  },
+  {
+    position: { lat: 37.7768, lng: -122.4178 },
+    distanceKm: 0.2,
+    etaMin: 3,
+    etaClock: '10:14 AM',
+    street: 'Approaching Curb',
+  },
 ];
 
+const FALLBACK_ROUTE_PATH: google.maps.LatLngLiteral[] = [
+  ...ROUTE_WAYPOINTS.map((w) => w.position),
+  HOME_LOCATION,
+];
+
+interface CollectionRouteLayerProps {
+  onRouteSummary?: (summary: { distanceKm: number; durationMin: number }) => void;
+}
+
+/**
+ * Computes and renders the sanitation collection route via the modern Maps JS SDK
+ * Routes wrapper (routesLib.Route.computeRoutes), avoiding CORS preflight issues.
+ */
+const CollectionRouteLayer: React.FC<CollectionRouteLayerProps> = ({
+  onRouteSummary,
+}) => {
+  const map = useMap();
+  const routesLib = useMapsLibrary('routes');
+  const mapsLib = useMapsLibrary('maps');
+  const polylinesRef = useRef<google.maps.Polyline[]>([]);
+
+  useEffect(() => {
+    if (!map || !mapsLib) return;
+    let cancelled = false;
+
+    const clearPolylines = () => {
+      polylinesRef.current.forEach((p) => p.setMap(null));
+      polylinesRef.current = [];
+    };
+
+    const drawFallbackPolyline = () => {
+      clearPolylines();
+      const fallbackLine = new mapsLib.Polyline({
+        path: FALLBACK_ROUTE_PATH,
+        geodesic: true,
+        strokeColor: '#00652c',
+        strokeOpacity: 0.9,
+        strokeWeight: 5,
+        map,
+      });
+      polylinesRef.current = [fallbackLine];
+    };
+
+    if (!routesLib) {
+      drawFallbackPolyline();
+      return () => clearPolylines();
+    }
+
+    const request = {
+      origin: ROUTE_WAYPOINTS[0].position,
+      destination: HOME_LOCATION,
+      travelMode: 'DRIVING',
+      fields: ['path', 'distanceMeters', 'durationMillis', 'viewport'],
+    };
+
+    (routesLib.Route as any)
+      .computeRoutes(request)
+      .then((res: { routes?: any[] }) => {
+        if (cancelled) return;
+        const primaryRoute = res?.routes?.[0];
+        if (!primaryRoute) {
+          drawFallbackPolyline();
+          return;
+        }
+
+        clearPolylines();
+        if (typeof primaryRoute.createPolylines === 'function') {
+          const created: google.maps.Polyline[] = primaryRoute.createPolylines();
+          created.forEach((polyline) => {
+            polyline.setOptions({
+              strokeColor: '#00652c',
+              strokeOpacity: 0.92,
+              strokeWeight: 5,
+            });
+            polyline.setMap(map);
+          });
+          polylinesRef.current = created;
+        } else {
+          drawFallbackPolyline();
+        }
+
+        if (primaryRoute.viewport) {
+          map.fitBounds(primaryRoute.viewport, {
+            top: 44,
+            right: 44,
+            bottom: 92,
+            left: 44,
+          });
+        }
+
+        if (
+          onRouteSummary &&
+          typeof primaryRoute.distanceMeters === 'number' &&
+          typeof primaryRoute.durationMillis === 'number'
+        ) {
+          onRouteSummary({
+            distanceKm: Math.max(0.2, primaryRoute.distanceMeters / 1000),
+            durationMin: Math.max(1, Math.round(primaryRoute.durationMillis / 60000)),
+          });
+        }
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        if (isQuotaError(err)) {
+          triggerQuotaExceeded();
+        }
+        drawFallbackPolyline();
+      });
+
+    return () => {
+      cancelled = true;
+      clearPolylines();
+    };
+  }, [map, routesLib, mapsLib]);
+
+  return null;
+};
+
 export const PickupTracking: React.FC<PickupTrackingProps> = ({ onNavigate }) => {
+  const { hasMapsKey } = useMapsConfig();
   const [waypointIndex, setWaypointIndex] = useState(2);
   const [isLiveMoving, setIsLiveMoving] = useState(true);
+  const [routeSummary, setRouteSummary] = useState<{
+    distanceKm: number;
+    durationMin: number;
+  } | null>(null);
+  const [activeInfoWindow, setActiveInfoWindow] = useState<'truck' | 'home' | null>(null);
+  const [homeMarkerRef, homeMarker] = useAdvancedMarkerRef();
+  const [truckMarkerRef, truckMarker] = useAdvancedMarkerRef();
+
   const [contactMode, setContactMode] = useState<'none' | 'call' | 'chat'>('none');
   const [chatInput, setChatInput] = useState('');
   const [chatMessages, setChatMessages] = useState<
@@ -40,6 +217,14 @@ export const PickupTracking: React.FC<PickupTrackingProps> = ({ onNavigate }) =>
   }, [isLiveMoving]);
 
   const currentWaypoint = ROUTE_WAYPOINTS[waypointIndex];
+  const progressFactor =
+    (ROUTE_WAYPOINTS.length - waypointIndex) / ROUTE_WAYPOINTS.length;
+  const displayedDistanceKm = routeSummary
+    ? Math.max(0.2, +(routeSummary.distanceKm * progressFactor).toFixed(1))
+    : currentWaypoint.distanceKm;
+  const displayedEtaMin = routeSummary
+    ? Math.max(2, Math.round(routeSummary.durationMin * progressFactor))
+    : currentWaypoint.etaMin;
 
   const handleSendChat = (e: React.FormEvent) => {
     e.preventDefault();
@@ -103,70 +288,99 @@ export const PickupTracking: React.FC<PickupTrackingProps> = ({ onNavigate }) =>
         <div className="lg:col-span-7 space-y-4">
           {/* Interactive Map Card */}
           <section className="relative w-full h-80 sm:h-96 rounded-2xl overflow-hidden shadow-md bg-surface-container-high">
-            <ResilientImage
-              src={ASSETS.cityRouteMap}
-              alt="Civic Center live route map"
-              className="w-full h-full object-cover"
-              fallbackIcon="map"
-            />
+            {hasMapsKey ? (
+              <Map
+                defaultCenter={{ lat: 37.7736, lng: -122.422 }}
+                defaultZoom={15}
+                mapId={GMP_MAP_ID}
+                gestureHandling="greedy"
+                streetViewControl={false}
+                mapTypeControl={false}
+                fullscreenControl={false}
+                internalUsageAttributionIds={GMP_ATTRIBUTION_IDS}
+                className="w-full h-full"
+              >
+                <CollectionRouteLayer onRouteSummary={setRouteSummary} />
 
-            {/* Route SVG Vector Path */}
-            <svg
-              className="absolute inset-0 w-full h-full pointer-events-none"
-              fill="none"
-              preserveAspectRatio="none"
-              viewBox="0 0 360 288"
-            >
-              <path
-                d="M 68 230 C 110 210, 140 180, 175 140 C 205 105, 230 95, 290 60"
-                opacity="0.45"
-                stroke="#79db8d"
-                strokeLinecap="round"
-                strokeWidth="8"
+                {/* Citizen Home Pin */}
+                <AdvancedMarker
+                  ref={homeMarkerRef}
+                  position={HOME_LOCATION}
+                  title="Your Pickup Location"
+                  onClick={() => setActiveInfoWindow('home')}
+                >
+                  <div className="flex flex-col items-center cursor-pointer">
+                    <div className="bg-surface-container-lowest text-primary px-2.5 py-0.5 rounded-full shadow-md text-center mb-1">
+                      <span className="text-[11px] font-semibold whitespace-nowrap">
+                        Your Location
+                      </span>
+                    </div>
+                    <div className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-lg">
+                      <span className="material-symbols-outlined text-[18px]">home_pin</span>
+                    </div>
+                  </div>
+                </AdvancedMarker>
+
+                {/* Moving Collection Vehicle */}
+                <AdvancedMarker
+                  ref={truckMarkerRef}
+                  position={currentWaypoint.position}
+                  title="EcoTruck #ET-14"
+                  onClick={() => setActiveInfoWindow('truck')}
+                >
+                  <div className="flex flex-col items-center cursor-pointer">
+                    <div className="w-10 h-10 rounded-full bg-primary-container text-on-primary flex items-center justify-center shadow-lg ring-4 ring-secondary-fixed/60">
+                      <span className="material-symbols-outlined material-symbols-filled text-[20px]">
+                        local_shipping
+                      </span>
+                    </div>
+                    <div className="bg-surface-container-lowest text-primary px-2.5 py-0.5 rounded-full shadow-sm text-center mt-1">
+                      <span className="text-[11px] font-semibold whitespace-nowrap">
+                        EcoTruck #ET-14
+                      </span>
+                    </div>
+                  </div>
+                </AdvancedMarker>
+
+                {activeInfoWindow === 'home' && homeMarker && (
+                  <InfoWindow
+                    anchor={homeMarker}
+                    onCloseClick={() => setActiveInfoWindow(null)}
+                  >
+                    <div className="text-xs text-on-surface p-1">
+                      <p className="font-semibold">Residential Curbside Drop</p>
+                      <p className="text-on-surface-variant">
+                        Apt 4B, Green Meadows Residency
+                      </p>
+                    </div>
+                  </InfoWindow>
+                )}
+
+                {activeInfoWindow === 'truck' && truckMarker && (
+                  <InfoWindow
+                    anchor={truckMarker}
+                    onCloseClick={() => setActiveInfoWindow(null)}
+                  >
+                    <div className="text-xs text-on-surface p-1">
+                      <p className="font-semibold">EcoTruck #ET-14 · Marcus Vance</p>
+                      <p className="text-on-surface-variant">
+                        En route via {currentWaypoint.street} ({displayedEtaMin} min)
+                      </p>
+                    </div>
+                  </InfoWindow>
+                )}
+              </Map>
+            ) : (
+              <ResilientImage
+                src={ASSETS.cityRouteMap}
+                alt="Civic Center live route map"
+                className="w-full h-full object-cover"
+                fallbackIcon="map"
               />
-              <path
-                d="M 68 230 C 110 210, 140 180, 175 140 C 205 105, 230 95, 290 60"
-                stroke="#00652c"
-                strokeDasharray="6 6"
-                strokeLinecap="round"
-                strokeWidth="3"
-              />
-            </svg>
-
-            {/* Citizen Home Pin */}
-            <div className="absolute right-8 sm:right-12 top-8 flex flex-col items-center pointer-events-none">
-              <div className="bg-surface-container-lowest text-primary px-2.5 py-0.5 rounded-full shadow-md text-center mb-1">
-                <span className="text-[11px] font-semibold">Your Location</span>
-              </div>
-              <div className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-lg">
-                <span className="material-symbols-outlined text-[18px]">home_pin</span>
-              </div>
-            </div>
-
-            {/* Moving Collection Vehicle */}
-            <div
-              className="absolute flex flex-col items-center transition-all duration-1000 ease-out -translate-x-1/2 -translate-y-1/2"
-              style={{
-                left: `${currentWaypoint.xPct}%`,
-                top: `${currentWaypoint.yPct}%`,
-              }}
-            >
-              <div className="relative flex items-center justify-center">
-                <div className="w-10 h-10 rounded-full bg-primary-container text-on-primary flex items-center justify-center shadow-lg ring-4 ring-secondary-fixed/50">
-                  <span className="material-symbols-outlined material-symbols-filled text-[20px]">
-                    local_shipping
-                  </span>
-                </div>
-              </div>
-              <div className="bg-surface-container-lowest text-primary px-2.5 py-0.5 rounded-full shadow-sm text-center mt-1">
-                <span className="text-[11px] font-semibold whitespace-nowrap">
-                  EcoTruck #ET-14
-                </span>
-              </div>
-            </div>
+            )}
 
             {/* Quick Telemetry HUD Floating Card */}
-            <div className="absolute bottom-3 left-3 right-3 bg-surface/95 backdrop-blur-md rounded-xl p-3 shadow-md flex items-center justify-between gap-2">
+            <div className="absolute bottom-3 left-3 right-3 z-10 bg-surface/95 backdrop-blur-md rounded-xl p-3 shadow-md flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-10 h-10 rounded-lg bg-surface-container-high flex items-center justify-center text-primary shrink-0">
                   <span className="material-symbols-outlined text-[22px]">near_me</span>
@@ -176,7 +390,7 @@ export const PickupTracking: React.FC<PickupTrackingProps> = ({ onNavigate }) =>
                     Collection Distance · {currentWaypoint.street}
                   </span>
                   <span className="text-base font-bold text-on-surface tabular-nums">
-                    {currentWaypoint.distanceKm.toFixed(1)} km away
+                    {displayedDistanceKm.toFixed(1)} km away
                   </span>
                 </div>
               </div>
@@ -186,7 +400,7 @@ export const PickupTracking: React.FC<PickupTrackingProps> = ({ onNavigate }) =>
                   Est. Arrival
                 </span>
                 <span className="text-sm font-semibold text-on-primary tabular-nums whitespace-nowrap">
-                  {currentWaypoint.etaMin} min{' '}
+                  {displayedEtaMin} min{' '}
                   <span className="text-xs text-on-primary-container font-normal">
                     ({currentWaypoint.etaClock})
                   </span>

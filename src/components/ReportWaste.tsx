@@ -1,10 +1,25 @@
-import React, { useRef, useState } from 'react';
+import {
+  AdvancedMarker,
+  Map,
+  MapMouseEvent,
+  useMap,
+} from '@vis.gl/react-google-maps';
+import React, { useEffect, useRef, useState } from 'react';
 import { ASSETS } from '../data/initialData';
 import { ScreenView, WasteCategory, WasteReport } from '../types/ecotrack';
+import {
+  formatCoordinates,
+  GMP_ATTRIBUTION_IDS,
+  GMP_MAP_ID,
+  useMapsConfig,
+} from '../utils/googleMaps';
+import { AddressAutocompleteInput } from './AddressAutocompleteInput';
 import { ResilientImage } from './ResilientImage';
 
 interface ReportWasteProps {
-  onSubmitReport: (report: Omit<WasteReport, 'id' | 'status' | 'timestampLabel' | 'pointsAwarded'>) => WasteReport;
+  onSubmitReport: (
+    report: Omit<WasteReport, 'id' | 'reportCode' | 'status' | 'timestampLabel' | 'pointsAwarded'>
+  ) => Promise<WasteReport>;
   onNavigate: (screen: ScreenView) => void;
 }
 
@@ -22,20 +37,42 @@ const CATEGORIES: {
   { id: 'Illegal Dumping', label: 'Illegal Dump', subtitle: 'Bulk fly-tipping', icon: 'warning' },
 ];
 
+const DEFAULT_HOTSPOT: google.maps.LatLngLiteral = {
+  lat: 37.7749,
+  lng: -122.4194,
+};
+
+const MapCameraSync: React.FC<{ target: google.maps.LatLngLiteral }> = ({
+  target,
+}) => {
+  const map = useMap();
+  useEffect(() => {
+    if (map) {
+      map.panTo(target);
+    }
+  }, [map, target.lat, target.lng]);
+  return null;
+};
+
 export const ReportWaste: React.FC<ReportWasteProps> = ({ onSubmitReport, onNavigate }) => {
+  const { hasMapsKey } = useMapsConfig();
   const [selectedCategory, setSelectedCategory] = useState<WasteCategory>('Illegal Dumping');
   const [photoUrl, setPhotoUrl] = useState<string>(ASSETS.wasteEvidence);
   const [hasPhoto, setHasPhoto] = useState<boolean>(true);
   const [address, setAddress] = useState<string>('Corner of Elm & 5th Ave, Near Public Park');
-  const [coordinates, setCoordinates] = useState<string>('37.7749° N, 122.4194° W');
+  const [markerPos, setMarkerPos] = useState<google.maps.LatLngLiteral>(DEFAULT_HOTSPOT);
+  const [coordinates, setCoordinates] = useState<string>(
+    formatCoordinates(DEFAULT_HOTSPOT.lat, DEFAULT_HOTSPOT.lng)
+  );
   const [description, setDescription] = useState<string>(
     '4 large black industrial contractor bags dumped overnight blocking the pedestrian curb ramp.'
   );
   const [isUrgent, setIsUrgent] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [submittedReport, setSubmittedReport] = useState<WasteReport | null>(null);
-  const [showMapPicker, setShowMapPicker] = useState<boolean>(false);
+  const [showMapPicker, setShowMapPicker] = useState<boolean>(true);
   const [pinPos, setPinPos] = useState<{ x: number; y: number }>({ x: 52, y: 48 });
+  const [gpsStatus, setGpsStatus] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -52,23 +89,63 @@ export const ReportWaste: React.FC<ReportWasteProps> = ({ onSubmitReport, onNavi
     reader.readAsDataURL(file);
   };
 
-  const handleMapClick = (e: React.MouseEvent<HTMLDivElement>) => {
+  const updatePinLocation = (pos: google.maps.LatLngLiteral) => {
+    setMarkerPos(pos);
+    setCoordinates(formatCoordinates(pos.lat, pos.lng));
+  };
+
+  const handleGoogleMapClick = (ev: MapMouseEvent) => {
+    const latLng = ev.detail.latLng;
+    if (!latLng) return;
+    updatePinLocation({ lat: latLng.lat, lng: latLng.lng });
+  };
+
+  const handleMarkerDragEnd = (ev: google.maps.MapMouseEvent) => {
+    if (!ev.latLng) return;
+    updatePinLocation({ lat: ev.latLng.lat(), lng: ev.latLng.lng() });
+  };
+
+  const handleFallbackMapClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const xPct = Math.max(10, Math.min(90, Math.round(((e.clientX - rect.left) / rect.width) * 100)));
     const yPct = Math.max(12, Math.min(88, Math.round(((e.clientY - rect.top) / rect.height) * 100)));
     setPinPos({ x: xPct, y: yPct });
-    const lat = (37.772 + (50 - yPct) * 0.0002).toFixed(4);
-    const lng = (122.422 - (xPct - 50) * 0.0002).toFixed(4);
-    setCoordinates(`${lat}° N, ${lng}° W`);
+    const lat = 37.772 + (50 - yPct) * 0.0002;
+    const lng = -122.422 + (xPct - 50) * 0.0002;
+    updatePinLocation({ lat, lng });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleUseCurrentGps = () => {
+    if (!navigator.geolocation) {
+      setGpsStatus('GPS unavailable in this browser');
+      return;
+    }
+    setGpsStatus('Locating...');
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        updatePinLocation({
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        });
+        setShowMapPicker(true);
+        setGpsStatus('GPS updated');
+        window.setTimeout(() => setGpsStatus(null), 2500);
+      },
+      () => {
+        setGpsStatus('Location permission denied');
+        window.setTimeout(() => setGpsStatus(null), 2500);
+      },
+      { enableHighAccuracy: true, timeout: 6000 }
+    );
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!address.trim() || !description.trim() || isSubmitting) return;
 
     setIsSubmitting(true);
-    setTimeout(() => {
-      const created = onSubmitReport({
+    try {
+      const created = await onSubmitReport({
         category: selectedCategory,
         address: address.trim(),
         coordinates,
@@ -77,9 +154,10 @@ export const ReportWaste: React.FC<ReportWasteProps> = ({ onSubmitReport, onNavi
         photoUrl: hasPhoto ? photoUrl : ASSETS.wasteEvidence,
         priority: isUrgent ? 'Emergency' : 'Medium',
       });
-      setIsSubmitting(false);
       setSubmittedReport(created);
-    }, 650);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -268,7 +346,7 @@ export const ReportWaste: React.FC<ReportWasteProps> = ({ onSubmitReport, onNavi
             ) : submittedReport ? (
               <>
                 <span className="material-symbols-outlined text-[20px]">check_circle</span>
-                <span>Report Dispatched ({submittedReport.id})</span>
+                <span>Report Dispatched ({submittedReport.reportCode || submittedReport.id})</span>
               </>
             ) : (
               <>
@@ -286,7 +364,7 @@ export const ReportWaste: React.FC<ReportWasteProps> = ({ onSubmitReport, onNavi
                 </div>
                 <div>
                   <p className="text-sm font-semibold">
-                    Report Logged {submittedReport.id} · +{submittedReport.pointsAwarded} pts
+                    Report Logged {submittedReport.reportCode || submittedReport.id} · +{submittedReport.pointsAwarded} pts
                   </p>
                   <p className="text-xs opacity-90">
                     Sanitation dispatch notified for {submittedReport.address}
@@ -399,7 +477,7 @@ export const ReportWaste: React.FC<ReportWasteProps> = ({ onSubmitReport, onNavi
 
           {/* Location Verification Card */}
           <section className="p-4 rounded-xl bg-surface-container-lowest shadow-xs flex flex-col gap-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="material-symbols-outlined text-primary text-[20px]">
                   my_location
@@ -408,40 +486,82 @@ export const ReportWaste: React.FC<ReportWasteProps> = ({ onSubmitReport, onNavi
                   Location Verification
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowMapPicker((prev) => !prev)}
-                className="text-xs text-primary font-semibold hover:underline flex items-center gap-1 cursor-pointer min-h-[32px]"
-              >
-                <span>{showMapPicker ? 'Done' : 'Adjust on Map'}</span>
-                <span className="material-symbols-outlined text-[16px]">map</span>
-              </button>
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleUseCurrentGps}
+                  className="text-xs text-secondary font-semibold hover:underline flex items-center gap-1 cursor-pointer min-h-[32px]"
+                >
+                  <span className="material-symbols-outlined text-[15px]">gps_fixed</span>
+                  <span>{gpsStatus || 'Use GPS'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowMapPicker((prev) => !prev)}
+                  className="text-xs text-primary font-semibold hover:underline flex items-center gap-1 cursor-pointer min-h-[32px]"
+                >
+                  <span>{showMapPicker ? 'Hide Map' : 'Adjust on Map'}</span>
+                  <span className="material-symbols-outlined text-[16px]">map</span>
+                </button>
+              </div>
             </div>
 
             {showMapPicker && (
-              <div
-                onClick={handleMapClick}
-                className="relative w-full h-40 rounded-xl overflow-hidden cursor-crosshair ring-1 ring-primary/30"
-                title="Click anywhere on map to drop pin"
-              >
-                <ResilientImage
-                  src={ASSETS.cityRouteMap}
-                  alt="Interactive pin selector map"
-                  className="w-full h-full object-cover"
-                  fallbackIcon="map"
-                />
-                <div
-                  className="absolute -translate-x-1/2 -translate-y-full pointer-events-none transition-all duration-150"
-                  style={{ left: `${pinPos.x}%`, top: `${pinPos.y}%` }}
-                >
-                  <div className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-lg">
-                    <span className="material-symbols-outlined text-[18px]">location_on</span>
+              hasMapsKey ? (
+                <div className="relative w-full h-56 rounded-xl overflow-hidden ring-1 ring-primary/30 bg-surface-container-high">
+                  <Map
+                    defaultCenter={markerPos}
+                    defaultZoom={15}
+                    mapId={GMP_MAP_ID}
+                    gestureHandling="greedy"
+                    streetViewControl={false}
+                    mapTypeControl={false}
+                    fullscreenControl={false}
+                    internalUsageAttributionIds={GMP_ATTRIBUTION_IDS}
+                    onClick={handleGoogleMapClick}
+                    className="w-full h-full"
+                  >
+                    <MapCameraSync target={markerPos} />
+                    <AdvancedMarker
+                      position={markerPos}
+                      draggable
+                      onDragEnd={handleMarkerDragEnd}
+                      title="Drag or click map to reposition waste hotspot pin"
+                    >
+                      <div className="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-lg ring-4 ring-surface-container-lowest">
+                        <span className="material-symbols-outlined text-[20px]">location_on</span>
+                      </div>
+                    </AdvancedMarker>
+                  </Map>
+                  <div className="pointer-events-none absolute bottom-2 left-2 bg-surface/92 backdrop-blur-xs px-2.5 py-1 rounded-lg text-[11px] font-medium text-on-surface shadow-xs">
+                    Click map or drag pin to fine-tune hotspot
                   </div>
                 </div>
-                <div className="absolute bottom-2 left-2 bg-surface/90 backdrop-blur-xs px-2.5 py-1 rounded-lg text-[11px] font-medium text-on-surface">
-                  Tap map to fine-tune pin
+              ) : (
+                <div
+                  onClick={handleFallbackMapClick}
+                  className="relative w-full h-40 rounded-xl overflow-hidden cursor-crosshair ring-1 ring-primary/30"
+                  title="Click anywhere on map to drop pin"
+                >
+                  <ResilientImage
+                    src={ASSETS.cityRouteMap}
+                    alt="Interactive pin selector map"
+                    className="w-full h-full object-cover"
+                    fallbackIcon="map"
+                  />
+                  <div
+                    className="absolute -translate-x-1/2 -translate-y-full pointer-events-none transition-all duration-150"
+                    style={{ left: `${pinPos.x}%`, top: `${pinPos.y}%` }}
+                  >
+                    <div className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-lg">
+                      <span className="material-symbols-outlined text-[18px]">location_on</span>
+                    </div>
+                  </div>
+                  <div className="absolute bottom-2 left-2 bg-surface/90 backdrop-blur-xs px-2.5 py-1 rounded-lg text-[11px] font-medium text-on-surface">
+                    Tap map to fine-tune pin
+                  </div>
                 </div>
-              </div>
+              )
             )}
 
             <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-surface-container-low">
@@ -463,19 +583,18 @@ export const ReportWaste: React.FC<ReportWasteProps> = ({ onSubmitReport, onNavi
               >
                 Confirmed Street Address
               </label>
-              <div className="relative flex items-center">
-                <span className="material-symbols-outlined absolute left-3 text-on-surface-variant text-[20px]">
-                  location_on
-                </span>
-                <input
-                  id="addressInput"
-                  type="text"
-                  required
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  className="w-full h-[48px] pl-10 pr-4 rounded-xl bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary/30"
-                />
-              </div>
+              <AddressAutocompleteInput
+                id="addressInput"
+                required
+                value={address}
+                onChange={setAddress}
+                onPlaceResolved={({ formattedAddress, location }) => {
+                  setAddress(formattedAddress);
+                  updatePinLocation(location);
+                  setShowMapPicker(true);
+                }}
+                placeholder="Search street address or drop a pin above"
+              />
             </div>
           </section>
 

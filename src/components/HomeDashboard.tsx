@@ -9,6 +9,9 @@ import {
 import { ResilientImage } from './ResilientImage';
 
 interface HomeDashboardProps {
+  residentFirstName: string;
+  isSignedIn: boolean;
+  onSignIn: () => void;
   selectedSector: SectorOption;
   ecoPoints: number;
   wasteDivertedKg: number;
@@ -22,6 +25,9 @@ interface HomeDashboardProps {
 }
 
 export const HomeDashboard: React.FC<HomeDashboardProps> = ({
+  residentFirstName,
+  isSignedIn,
+  onSignIn,
   selectedSector,
   ecoPoints,
   wasteDivertedKg,
@@ -38,6 +44,25 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto w-full px-4 lg:px-8 pt-4 pb-24 lg:pb-12">
+      {!isSignedIn && (
+        <div className="mb-4 p-3.5 rounded-2xl bg-surface-container-low flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="material-symbols-outlined text-primary text-[20px] shrink-0">
+              cloud_sync
+            </span>
+            <p className="text-xs text-on-surface-variant">
+              Sign in with Google to save your waste reports, pickup bookings, and EcoPoints to your account.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onSignIn}
+            className="h-9 px-3.5 rounded-xl bg-primary text-on-primary text-xs font-semibold hover:bg-surface-tint transition-colors shrink-0 self-start sm:self-auto cursor-pointer whitespace-nowrap"
+          >
+            Sign in with Google
+          </button>
+        </div>
+      )}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
         {/* Left / Primary Column */}
         <div className="lg:col-span-7 flex flex-col gap-5">
@@ -46,7 +71,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <div className="flex items-center justify-between gap-3">
               <div className="flex flex-col min-w-0">
                 <h1 className="text-[22px] lg:text-[26px] leading-tight font-semibold text-on-surface tracking-tight text-balance">
-                  Good morning, Sarah
+                  Good morning, {residentFirstName}
                 </h1>
                 <p className="text-xs lg:text-sm text-on-surface-variant mt-0.5">
                   Here is your neighborhood ecological pulse.
@@ -418,7 +443,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   <div className="flex flex-col flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-semibold text-on-surface truncate">
-                        {latestReport.category} {latestReport.id}
+                        {latestReport.category} {latestReport.reportCode || latestReport.id}
                       </span>
                       <span className="text-[11px] text-on-surface-variant shrink-0">
                         {latestReport.timestampLabel}
