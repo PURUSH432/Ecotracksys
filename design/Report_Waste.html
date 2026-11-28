@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_stack" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "surface-container": "#eaedff", "on-background": "#131b2e", "on-primary": "#ffffff", "on-surface": "#131b2e", "surface-container-low": "#f2f3ff", "primary-container": "#15803d", "surface-dim": "#d2d9f4", "surface-bright": "#faf8ff", "on-surface-variant": "#3f493f", "outline": "#6f7a6e", "surface-container-high": "#e2e7ff", "on-error": "#ffffff", "primary-fixed-dim": "#79db8d", "on-secondary-fixed-variant": "#005236", "tertiary-fixed": "#68fcbf", "on-primary-container": "#d3ffd5", "primary-fixed": "#95f8a7", "secondary-fixed": "#6ffbbe", "inverse-surface": "#283044", "tertiary-container": "#007f58", "on-error-container": "#93000a", "surface-tint": "#006d30", "on-tertiary": "#ffffff", "on-secondary-fixed": "#002113", "on-secondary-container": "#00714d", "tertiary": "#006444", "inverse-primary": "#79db8d", "secondary": "#006c49", "on-tertiary-container": "#ccffe3", "error-container": "#ffdad6", "surface": "#faf8ff", "on-secondary": "#ffffff", "on-tertiary-fixed": "#002114", "on-primary-fixed": "#00210a", "surface-container-lowest": "#ffffff", "outline-variant": "#becabc", "surface-container-highest": "#dae2fd", "surface-variant": "#dae2fd", "on-primary-fixed-variant": "#005323", "error": "#ba1a1a", "inverse-on-surface": "#eef0ff", "secondary-container": "#6cf8bb", "tertiary-fixed-dim": "#45dfa4", "primary": "#00652c", "background": "#faf8ff", "on-tertiary-fixed-variant": "#005137", "secondary-fixed-dim": "#4edea3" }, borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, spacing: { "space-xl": "2rem", "margin-tablet": "1.5rem", "gutter": "1rem", "space-lg": "1.5rem", "space-xs": "0.25rem", "space-sm": "0.5rem", "space-md": "1rem", "margin": "1rem", "gutter-sm": "0.75rem" }, fontFamily: { "title-lg": ["Inter"], "headline-md": ["Inter"], "label-md": ["Inter"], "headline-lg": ["Inter"], "display-lg-mobile": ["Inter"], "display-lg": ["Inter"], "label-sm": ["Inter"], "body-lg": ["Inter"], "body-sm": ["Inter"], "body-md": ["Inter"], "title-md": ["Inter"], "label-lg": ["Inter"], "headline-sm": ["Inter"] }, fontSize: { "title-lg": ["16px", { "lineHeight": "24px", "fontWeight": "600" }], "headline-md": ["22px", { "lineHeight": "28px", "fontWeight": "600" }], "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500" }], "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600" }], "display-lg-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "display-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "500" }], "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }], "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }], "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }], "title-md": ["14px", { "lineHeight": "20px", "fontWeight": "600" }], "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "500" }], "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }] } } } };</script><style>@layer base{html,body{width:100%;margin:0;padding:0;background-color:#faf8ff;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-body-md text-body-md text-on-surface flex flex-col min-h-screen"><header class="fixed top-0 w-full z-50 pt-safe bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-6 px-4 flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm"><span>09:41</span><div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[14px]">signal_cellular_alt</span><span class="material-symbols-outlined text-[14px]">wifi</span><span class="material-symbols-outlined text-[14px]">battery_full</span></div></div><div class="h-16 px-4 flex items-center justify-between"><div class="flex items-center gap-2"><button aria-label="Go back" class="w-11 h-11 flex items-center justify-center rounded-full hover:bg-surface-container-high transition-colors text-on-surface" onclick="history.back()" type="button"><span class="material-symbols-outlined text-[24px]">arrow_back</span></button><img alt="EcoTrack App Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrBvCQl6OIVhkw4245wig65r6-wbGrMmGqOhVsCMTJkoYjZ_wvZiZmvrAMspftrPIkpwZ_jqoHJ6Csvle64laTIazfO061eEfMJRbfnIx52ffaDvgCkKWnEGiSvDxogZ1vDDPOzc9xwdRjCmpaAsll-YQowu4gw9_EllrWmmoHy3raUkCMQ9D4MG3eUxrQ22wwzS8f2sX4m-ssOT09Z-41laTSQ5R65NCw1YNk1Hh217tg"/><h1 class="font-title-lg text-title-lg text-on-surface tracking-tight leading-tight truncate">Report Issue</h1></div><div class="w-11 h-11 flex items-center justify-center"><img alt="Profile" class="w-8 h-8 rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDUVugo59PoYCeKb9aAj9LLKavv4q7zR5dujIvTmYLzeLwTla39U5V6d3wXAMFnYU_jG-eIo4nK2gAdylnYrlReW-wt8w8PSb-qENkmqPgefwhdj_eaNSlKfQP5t_vz0LM0lHaOPly8-FG2QtVDDKe1V5kuZlgStKbU8z0X30yszneitU6E3tA1fwbWGC_cQvVOwOp8pdnorSiRkZLOhp7rIjuyBc8I9S0gvgFAaNCj"/></div></div></header><main class="flex flex-col relative w-full pt-16 pb-safe bg-surface min-h-screen"><div class="flex flex-col w-full pb-8">
+<!-- Subtle Header Helper (No duplicate H1) -->
+<div class="px-4 pt-3 pb-2">
+<div class="flex items-center gap-2">
+<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-secondary-container text-on-secondary-container">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">eco</span>
+</span>
+<p class="font-label-md text-label-md text-primary font-semibold tracking-wide uppercase">Citizen Action Network</p>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Help keep our city clean by reporting waste hotspots or illegal dumping.</p>
+</div>
+<div class="px-4 flex flex-col gap-4 mt-2">
+<!-- Waste Category Selection -->
+<section class="flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<label class="font-title-md text-title-md text-on-surface">Select Waste Category</label>
+<span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container-high px-2 py-0.5 rounded-full">Required</span>
+</div>
+<div aria-label="Waste Categories" class="grid grid-cols-2 gap-2.5" id="categoryGrid" role="radiogroup">
+<!-- 1. Household Waste -->
+<button aria-checked="false" class="category-chip text-left p-3 rounded-xl bg-surface-container-low transition-all duration-200 flex items-center gap-3 active:scale-[0.98] shadow-sm" onclick="selectCategory(this, 'Household Waste')" role="radio" type="button">
+<div class="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center text-on-surface-variant chip-icon shrink-0">
+<span class="material-symbols-outlined text-[22px]">delete_sweep</span>
+</div>
+<div class="min-w-0">
+<p class="font-title-md text-title-md text-on-surface leading-tight chip-label">Household</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant truncate">Standard bins, bags</p>
+</div>
+</button>
+<!-- 2. Plastic Waste -->
+<button aria-checked="false" class="category-chip text-left p-3 rounded-xl bg-surface-container-low transition-all duration-200 flex items-center gap-3 active:scale-[0.98] shadow-sm" onclick="selectCategory(this, 'Plastic Waste')" role="radio" type="button">
+<div class="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center text-on-surface-variant chip-icon shrink-0">
+<span class="material-symbols-outlined text-[22px]">recycling</span>
+</div>
+<div class="min-w-0">
+<p class="font-title-md text-title-md text-on-surface leading-tight chip-label">Plastic</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant truncate">Bottles, packaging</p>
+</div>
+</button>
+<!-- 3. E-Waste -->
+<button aria-checked="false" class="category-chip text-left p-3 rounded-xl bg-surface-container-low transition-all duration-200 flex items-center gap-3 active:scale-[0.98] shadow-sm" onclick="selectCategory(this, 'E-Waste')" role="radio" type="button">
+<div class="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center text-on-surface-variant chip-icon shrink-0">
+<span class="material-symbols-outlined text-[22px]">power</span>
+</div>
+<div class="min-w-0">
+<p class="font-title-md text-title-md text-on-surface leading-tight chip-label">E-Waste</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant truncate">Cables, appliances</p>
+</div>
+</button>
+<!-- 4. Construction Waste -->
+<button aria-checked="false" class="category-chip text-left p-3 rounded-xl bg-surface-container-low transition-all duration-200 flex items-center gap-3 active:scale-[0.98] shadow-sm" onclick="selectCategory(this, 'Construction Waste')" role="radio" type="button">
+<div class="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center text-on-surface-variant chip-icon shrink-0">
+<span class="material-symbols-outlined text-[22px]">construction</span>
+</div>
+<div class="min-w-0">
+<p class="font-title-md text-title-md text-on-surface leading-tight chip-label">Construction</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant truncate">Concrete, lumber</p>
+</div>
+</button>
+<!-- 5. Organic Waste -->
+<button aria-checked="false" class="category-chip text-left p-3 rounded-xl bg-surface-container-low transition-all duration-200 flex items-center gap-3 active:scale-[0.98] shadow-sm" onclick="selectCategory(this, 'Organic Waste')" role="radio" type="button">
+<div class="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center text-on-surface-variant chip-icon shrink-0">
+<span class="material-symbols-outlined text-[22px]">energy_savings_leaf</span>
+</div>
+<div class="min-w-0">
+<p class="font-title-md text-title-md text-on-surface leading-tight chip-label">Organic</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant truncate">Food, green yard</p>
+</div>
+</button>
+<!-- 6. Illegal Dumping (Pre-selected) -->
+<button aria-checked="true" class="category-chip selected-chip text-left p-3 rounded-xl bg-primary text-on-primary transition-all duration-200 flex items-center gap-3 active:scale-[0.98] shadow-md" onclick="selectCategory(this, 'Illegal Dumping')" role="radio" type="button">
+<div class="w-10 h-10 rounded-lg bg-on-primary/20 flex items-center justify-center text-on-primary chip-icon shrink-0">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">warning</span>
+</div>
+<div class="min-w-0">
+<p class="font-title-md text-title-md text-on-primary leading-tight chip-label">Illegal Dump</p>
+<p class="font-label-sm text-label-sm text-on-primary-container truncate font-medium">Bulk fly-tipping</p>
+</div>
+</button>
+</div>
+</section>
+<!-- Photo Upload Card -->
+<section class="p-4 rounded-xl bg-surface-container-lowest shadow-sm flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">photo_camera</span>
+<span class="font-title-md text-title-md text-on-surface">Evidence Capture</span>
+</div>
+<span class="font-label-sm text-label-sm text-primary font-semibold">1 Photo Attached</span>
+</div>
+<!-- Preview Frame with dashed border simulation using SVG pattern / styled container -->
+<div class="relative w-full h-44 rounded-xl overflow-hidden bg-surface-container-low shadow-inner">
+<img class="w-full h-full object-cover" data-alt="Close up realistic mobile photo of piled illegal waste and bulky broken household furniture discarded on an urban sidewalk corner near overgrown grass, daytime overcast neutral lighting, crisp detail showing textures of cardboard and discarded materials." id="wastePhotoPreview" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAzfxBa6UEuT9NVDLvFEnjSLT_K2FVSZQAgIe4tJmnNqRWflzke8x_ARJPB4FbwxdIKatZNmgE8jNIb18Xgli9cqTxfwUWXS_qyqjGXZdBCBT70oH-SkSQnC_nhDrox40sw_5cVh0jAO7RpDi4_EyV9_Fd1LIjayxkJ_9TZHW3IRZPDcBjyUoPoOer-6qluXO_sn9psc4g-JO0bGJv27kC7nus7sMh_Fxs6-mObOCqZ"/>
+<!-- Overlay Action Badges -->
+<div class="absolute top-2.5 right-2.5 flex items-center gap-2">
+<button aria-label="Replace Photo" class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface/90 text-on-surface backdrop-blur-md text-label-sm font-label-sm shadow-md active:scale-95 transition-transform" onclick="triggerRetakePhoto()" type="button">
+<span class="material-symbols-outlined text-[16px] text-primary">sync</span>
+<span>Replace</span>
+</button>
+<button aria-label="Delete Photo" class="flex items-center justify-center w-7 h-7 rounded-full bg-error text-on-error shadow-md active:scale-95 transition-transform" onclick="triggerDeletePhoto()" type="button">
+<span class="material-symbols-outlined text-[16px]">close</span>
+</button>
+</div>
+<!-- Verification Chip on Image -->
+<div class="absolute bottom-2.5 left-2.5 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-lowest/90 backdrop-blur-md shadow-sm">
+<span class="material-symbols-outlined text-secondary text-[16px]">verified</span>
+<span class="font-label-sm text-label-sm text-on-surface font-medium">GPS Timestamp Locked</span>
+</div>
+</div>
+<!-- Upload Trigger Button -->
+<button class="w-full h-12 rounded-xl bg-surface-container-high hover:bg-surface-container text-on-surface flex items-center justify-center gap-2 font-label-lg text-label-lg transition-colors active:scale-[0.99]" onclick="triggerRetakePhoto()" type="button">
+<span class="material-symbols-outlined text-primary text-[20px]">add_a_photo</span>
+<span>Tap to take photo or upload extra</span>
+</button>
+</section>
+<!-- Location Card -->
+<section class="p-4 rounded-xl bg-surface-container-lowest shadow-sm flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">my_location</span>
+<span class="font-title-md text-title-md text-on-surface">Location Verification</span>
+</div>
+<button class="font-label-md text-label-md text-primary font-semibold hover:underline flex items-center gap-0.5" type="button">
+<span>Adjust on Map</span>
+<span class="material-symbols-outlined text-[16px]">map</span>
+</button>
+</div>
+<!-- Live GPS Indicator Pill -->
+<div class="flex items-center gap-2 px-3 py-2 rounded-lg bg-surface-container-low">
+<span class="relative flex h-2.5 w-2.5">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary"></span>
+</span>
+<p class="font-label-sm text-label-sm text-on-surface-variant font-mono truncate">
+          Live GPS: 37.7749° N, 122.4194° W <span class="font-sans font-medium text-secondary-container-on bg-secondary/15 px-1.5 py-0.5 rounded text-primary">Accurate to 3m</span>
+</p>
+</div>
+<!-- Address Input Field -->
+<div class="flex flex-col gap-1">
+<label class="font-label-sm text-label-sm text-on-surface-variant" for="addressInput">Confirmed Street Address</label>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-3 text-on-surface-variant text-[20px]">location_on</span>
+<input aria-label="Address" class="w-full h-[52px] pl-10 pr-4 rounded-xl bg-surface-container-low text-on-surface font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:ring-0 shadow-inner" id="addressInput" type="text" value="Corner of Elm & 5th Ave, Near Public Park"/>
+</div>
+</div>
+</section>
+<!-- Description Input Card -->
+<section class="p-4 rounded-xl bg-surface-container-lowest shadow-sm flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<label class="font-title-md text-title-md text-on-surface" for="wasteDescription">Incident Description</label>
+<span class="font-label-sm text-label-sm text-on-surface-variant font-mono" id="charCount">84/300</span>
+</div>
+<div class="relative">
+<textarea class="w-full p-3 rounded-xl bg-surface-container-low text-on-surface font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:ring-0 resize-none shadow-inner" id="wasteDescription" maxlength="300" oninput="updateCharCount(this)" placeholder="Describe waste severity, volume, hazards, or landmarks (e.g. 4 large bags dumped overnight)..." rows="3">4 large black industrial contractor bags dumped overnight blocking the pedestrian curb ramp.</textarea>
+</div>
+</section>
+<!-- Urgency Toggle Card -->
+<section class="p-4 rounded-xl bg-surface-container-lowest shadow-sm flex items-center justify-between gap-4">
+<div class="flex items-start gap-3">
+<div class="w-10 h-10 rounded-lg bg-error-container text-on-error-container flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[22px]">emergency_home</span>
+</div>
+<div>
+<label class="font-title-md text-title-md text-on-surface block cursor-pointer" for="urgencyToggle">Urgent / Hazardous Material</label>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Sharp debris, toxic liquids, or immediate road blockage</p>
+</div>
+</div>
+<!-- Native Pill Toggle Switch -->
+<label class="relative inline-flex items-center cursor-pointer shrink-0">
+<input class="sr-only peer" id="urgencyToggle" onchange="toggleHazardState(this)" type="checkbox"/>
+<div class="w-12 h-7 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-primary shadow-sm"></div>
+</label>
+</section>
+<!-- Hazardous Warning Banner (Hidden by default, triggered on toggle) -->
+<div class="hidden p-3 rounded-xl bg-error-container text-on-error-container flex items-start gap-2.5 animate-fadeIn" id="hazardousAlert">
+<span class="material-symbols-outlined text-error text-[20px] shrink-0 mt-0.5">warning</span>
+<p class="font-body-sm text-body-sm leading-tight">
+<strong>High-Priority Alert:</strong> This dispatches an emergency environmental crew for hazardous containment within 45 minutes.
+      </p>
+</div>
+<!-- Action Button -->
+<button class="w-full h-12 mt-1 rounded-xl bg-primary text-on-primary font-label-lg text-label-lg font-semibold flex items-center justify-center gap-2 shadow-md hover:bg-surface-tint active:scale-[0.98] transition-all" id="submitReportBtn" onclick="handleSubmitReport()" type="button">
+<span class="material-symbols-outlined text-[20px]">send_and_archive</span>
+<span>Submit Report & Notify Sanitation Crew</span>
+</button>
+<!-- Micro-banner Guarantee -->
+<div class="p-3.5 rounded-xl bg-surface-container-high flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">stars</span>
+</div>
+<p class="font-label-md text-label-md text-on-surface-variant leading-snug">
+        Reports are verified by municipal teams within <span class="font-semibold text-on-surface">2 hours</span>. You will receive <span class="font-semibold text-primary">50 EcoPoints</span> upon field validation.
+      </p>
+</div>
+</div>
+<!-- Success Notification Toast Dialog (Hidden) -->
+<div class="fixed inset-x-4 bottom-6 z-50 transform translate-y-32 opacity-0 transition-all duration-300 pointer-events-none flex flex-col items-center" id="successModal">
+<div class="w-full max-w-sm rounded-2xl bg-inverse-surface text-inverse-on-surface p-4 shadow-xl flex items-center gap-3.5">
+<div class="w-9 h-9 rounded-full bg-secondary flex items-center justify-center text-on-secondary shrink-0">
+<span class="material-symbols-outlined text-[22px]">check</span>
+</div>
+<div class="flex-1 min-w-0">
+<p class="font-title-md text-title-md leading-tight">Report Logged #EC-9842</p>
+<p class="font-body-sm text-body-sm opacity-90 truncate">Sanitation dispatch notified.</p>
+</div>
+<span class="px-2 py-0.5 rounded bg-primary-fixed-dim text-on-primary-fixed font-label-sm text-label-sm font-semibold">+50 pts</span>
+</div>
+</div>
+</div>
+<script>
+  function selectCategory(buttonElement, categoryName) {
+    const allChips = document.querySelectorAll('.category-chip');
+    allChips.forEach(chip => {
+      chip.setAttribute('aria-checked', 'false');
+      chip.classList.remove('selected-chip', 'bg-primary', 'text-on-primary', 'shadow-md');
+      chip.classList.add('bg-surface-container-low', 'text-on-surface', 'shadow-sm');
+      
+      const iconContainer = chip.querySelector('.chip-icon');
+      if (iconContainer) {
+        iconContainer.classList.remove('bg-on-primary/20', 'text-on-primary');
+        iconContainer.classList.add('bg-surface-container-highest', 'text-on-surface-variant');
+      }
+      
+      const subtext = chip.querySelector('.font-label-sm');
+      if (subtext) {
+        subtext.classList.remove('text-on-primary-container', 'font-medium');
+        subtext.classList.add('text-on-surface-variant');
+      }
+    });
+
+    buttonElement.setAttribute('aria-checked', 'true');
+    buttonElement.classList.remove('bg-surface-container-low', 'text-on-surface', 'shadow-sm');
+    buttonElement.classList.add('selected-chip', 'bg-primary', 'text-on-primary', 'shadow-md');
+
+    const activeIconContainer = buttonElement.querySelector('.chip-icon');
+    if (activeIconContainer) {
+      activeIconContainer.classList.remove('bg-surface-container-highest', 'text-on-surface-variant');
+      activeIconContainer.classList.add('bg-on-primary/20', 'text-on-primary');
+    }
+
+    const activeSubtext = buttonElement.querySelector('.font-label-sm');
+    if (activeSubtext) {
+      activeSubtext.classList.remove('text-on-surface-variant');
+      activeSubtext.classList.add('text-on-primary-container', 'font-medium');
+    }
+  }
+
+  function updateCharCount(textarea) {
+    const counter = document.getElementById('charCount');
+    if (counter) {
+      counter.innerText = textarea.value.length + '/300';
+    }
+  }
+
+  function toggleHazardState(checkbox) {
+    const alertBox = document.getElementById('hazardousAlert');
+    if (!alertBox) return;
+    if (checkbox.checked) {
+      alertBox.classList.remove('hidden');
+    } else {
+      alertBox.classList.add('hidden');
+    }
+  }
+
+  function triggerRetakePhoto() {
+    const preview = document.getElementById('wastePhotoPreview');
+    if (preview) {
+      preview.classList.add('opacity-50');
+      setTimeout(() => {
+        preview.classList.remove('opacity-50');
+      }, 300);
+    }
+  }
+
+  function triggerDeletePhoto() {
+    const preview = document.getElementById('wastePhotoPreview');
+    if (preview) {
+      preview.style.display = preview.style.display === 'none' ? 'block' : 'none';
+    }
+  }
+
+  function handleSubmitReport() {
+    const submitBtn = document.getElementById('submitReportBtn');
+    const modal = document.getElementById('successModal');
+    if (!submitBtn || !modal) return;
+
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = `
+      <span class="animate-spin material-symbols-outlined text-[20px]">progress_activity</span>
+      <span>Transmitting to Sanitation HQ...</span>
+    `;
+
+    setTimeout(() => {
+      modal.classList.remove('translate-y-32', 'opacity-0', 'pointer-events-none');
+      modal.classList.add('translate-y-0', 'opacity-100');
+      
+      submitBtn.innerHTML = `
+        <span class="material-symbols-outlined text-[20px]">check_circle</span>
+        <span>Report Dispatched!</span>
+      `;
+      submitBtn.classList.remove('bg-primary');
+      submitBtn.classList.add('bg-secondary');
+
+      setTimeout(() => {
+        modal.classList.add('translate-y-32', 'opacity-0', 'pointer-events-none');
+        modal.classList.remove('translate-y-0', 'opacity-100');
+      }, 4000);
+    }, 1200);
+  }
+</script></main></body></html>

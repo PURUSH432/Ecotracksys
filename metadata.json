@@ -1,0 +1,6 @@
+{
+  "name": "EcoTrack",
+  "description": "Neighborhood waste management, recycling guide, illegal dumping reporting, and live sanitation pickup tracking portal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
